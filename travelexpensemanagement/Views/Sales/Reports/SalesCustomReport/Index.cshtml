@@ -1,0 +1,974 @@
+﻿@using System.Text.Json
+
+@{
+    ViewBag.Title = "Sale Custom Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var globalVariables = ViewBag.GlobalVariables as Models.UserSessionData ?? new Models.UserSessionData();
+    var databaseName = ViewBag.DatabaseName as string ?? "";
+
+    var CompCode = int.TryParse(globalVariables.PubCompCode, out var parsedCompCode) ? parsedCompCode : 0;
+    var PubUserLevel = int.TryParse(globalVariables.PubUserLevel, out var parsedPubUserLevel) ? parsedPubUserLevel : 0;
+
+    var logindate = globalVariables.PubLoginDate is DateTime date ? date.ToString("yyyy-MM-dd") : "";
+}
+
+<script>
+    window.globalVariables = @Html.Raw(JsonSerializer.Serialize(new
+    {
+            CompCode = CompCode,
+            UserId = globalVariables.PubUserId,
+            UserName = globalVariables.PubUserName,
+            UserLevel = PubUserLevel,
+            FYearCode = globalVariables.PubFYearCode,
+            BranchCode = globalVariables.PubBranchCode,
+            LoginDate = logindate,
+            CompanyName = globalVariables.CompanyName,
+            Address1 = globalVariables.Address1,
+            Address2 = globalVariables.Address2,
+            GST = globalVariables.gstin,
+            PAN = globalVariables.PAN,
+            Phone = globalVariables.Phone,
+            Email = globalVariables.Email,
+            ICE = globalVariables.IEC,
+            website = globalVariables.Website,
+            RegAdd1 = globalVariables.RegAdd1,
+            RegAdd2 = globalVariables.RegAdd2,
+            CINNO = globalVariables.CINNO
+    }));
+
+    window.LoadGeneralSetting = @Html.Raw(JsonSerializer.Serialize(ViewBag.LoadGeneralSetting));
+    window.database = @Html.Raw(JsonSerializer.Serialize(databaseName));
+</script>
+
+
+<div id="erp-toast-container"></div>
+
+<!-- PAGE HEADER -->
+<div class="erppage-header">
+
+    <div class="erppage-header-left">
+
+        <div class="erppage-header-icon">
+            <i class="fa fa-file-invoice-dollar"></i>
+        </div>
+
+        <div class="erppage-header-title">
+            Sale Custom Report
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="erppage-container">
+
+    <div id="SaleCustomReport">
+
+        <!-- ================= REPORT FILTER ================= -->
+
+        <fieldset class="fieldset-sub mb-3">
+
+            <div class="row g-3 align-items-end">
+
+                <!-- REPORT CATEGORY -->
+                <div class="col-12 col-lg-5">
+
+                    <label class="form-label fw-bold small text-muted mb-2">
+                        <i class="fa fa-filter me-1"></i>
+                        REPORT CATEGORY
+                    </label>
+
+                    <div class="d-flex flex-wrap gap-3 align-items-center">
+
+                        <label class="report-radio">
+                            <input type="radio" name="EYDate" id="chkMaster" value="Master">
+                            <span>Master</span>
+                        </label>
+
+                        <label class="report-radio">
+                            <input type="radio" name="EYDate" id="chkSale" value="Sale">
+                            <span>Sale</span>
+                        </label>
+
+                        <label class="report-radio">
+                            <input type="radio" name="EYDate" id="chkPurchase" value="Purchase">
+                            <span>Purchase</span>
+                        </label>
+
+                        <label class="report-radio">
+                            <input type="radio" name="EYDate" id="chkBlank" value="blank">
+                            <span>Blank</span>
+                        </label>
+
+                    </div>
+
+                </div>
+
+
+                <!-- FROM DATE -->
+                <div class="col-6 col-lg-3">
+                    <label for="DtFromDate" class="form-label fw-semibold small"> <i class="fa fa-calendar-alt me-1"></i>  From Date </label>
+                    <input type="date" class="form-control form-control-sm" id="DtFromDate" >
+                </div>
+
+
+                <!-- TO DATE -->
+                <div class="col-6 col-lg-3">
+
+                    <label for="DtToDate" class="form-label fw-semibold small">
+                        <i class="fa fa-calendar-alt me-1"></i>
+                        To Date
+                    </label>
+
+                    <input type="date"  class="form-control form-control-sm" id="DtToDate" >
+
+                </div>
+
+
+                <!-- REPORT TYPE -->
+                <div class="col-12 col-lg-1">
+
+                    <span class="badge rounded-pill report-status">
+                        <i class="fa fa-file-alt me-1"></i>
+                        Custom
+                    </span>
+
+                </div>
+
+            </div>
+
+        </fieldset>
+
+
+
+        <!-- ================= QUERY BUILDER ================= -->
+
+        <fieldset class="erppage-fieldset">
+
+            <!-- QUERY BUILDER HEADER -->
+
+            <div class="query-main-header mb-3">
+
+                <div>
+
+                    <h6 class="fw-bold mb-1">
+                        <i class="fa fa-database me-2"></i>
+                        Report Query Builder
+                    </h6>
+
+                    <small>
+                        Select tables, configure report columns and create your custom report.
+                    </small>
+
+                </div>
+
+                <div class="query-header-tag">
+
+                    <i class="fa fa-file-alt me-2"></i>
+                    Sale Custom Report
+
+                </div>
+
+            </div>
+
+
+
+            <div class="row g-3 align-items-stretch">
+
+
+                <!-- ================= AVAILABLE TABLES ================= -->
+
+                <div class="col-12 col-md-5 col-xl-2">
+
+                    <div class="query-panel h-100">
+
+                        <div class="query-panel-header">
+
+                            <span>
+                                <i class="fa fa-table me-2"></i>
+                                Available Tables
+                            </span>
+
+                        </div>
+
+
+                        <div class="query-panel-body">
+
+                            <div class="query-table-wrapper">
+
+                                <table id="tblSelectTable"
+                                       class="table table-bordered table-hover query-table">
+
+                                    <thead>
+
+                                        <tr>
+
+                                            <th style="width:75%">
+                                                Table Name
+                                            </th>
+
+                                            <th style="width:25%" class="text-center">
+                                                Select
+                                            </th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody></tbody>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="query-panel-footer">
+
+                            <i class="fa fa-info-circle me-1"></i>
+                            Choose tables to add
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- ================= TABLE TRANSFER BUTTONS ================= -->
+
+                <div class="col-12 col-md-2 col-xl-1">
+
+                    <div class="transfer-panel h-100">
+
+                        <div class="transfer-title">
+                            TABLES
+                        </div>
+
+
+                        <button type="button"
+                                id="btnTableAdd"
+                                class="transfer-btn transfer-add"
+                                title="Add Selected Table">
+
+                            <i class="fa fa-angle-right"></i>
+
+                        </button>
+
+
+                        <button type="button"
+                                id="btnTableAddAll"
+                                class="transfer-btn transfer-add"
+                                title="Add All Tables">
+
+                            <i class="fa fa-angle-double-right"></i>
+
+                        </button>
+
+
+                        <div class="transfer-divider"></div>
+
+
+                        <button type="button"
+                                id="btnTableRemove"
+                                class="transfer-btn transfer-remove"
+                                title="Remove Selected Table">
+
+                            <i class="fa fa-angle-left"></i>
+
+                        </button>
+
+
+                        <button type="button"
+                                id="btnTableRemoveAll"
+                                class="transfer-btn transfer-remove"
+                                title="Remove All Tables">
+
+                            <i class="fa fa-angle-double-left"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- ================= SELECTED TABLES ================= -->
+
+                <div class="col-12 col-md-5 col-xl-2">
+
+                    <div class="query-panel h-100">
+
+                        <div class="query-panel-header">
+
+                            <span>
+                                <i class="fa fa-check-circle me-2"></i>
+                                Selected Tables
+                            </span>
+
+                        </div>
+
+
+                        <div class="query-panel-body">
+
+                            <div class="query-table-wrapper">
+
+                                <table id="tblSelectedTable"
+                                       class="table table-bordered table-hover query-table">
+
+                                    <thead>
+
+                                        <tr>
+
+                                            <th>
+                                                Selected Table
+                                            </th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody></tbody>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="query-panel-footer">
+
+                            <button type="button"
+                                    id="btnViewReport"
+                                    class="erppage-btn erppage-btn-primary w-100">
+
+                                <i class="fa fa-eye me-2"></i>
+                                View Report
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- ================= AVAILABLE COLUMNS ================= -->
+
+                <div class="col-12 col-md-5 col-xl-2">
+
+                    <div class="query-panel h-100">
+
+                        <div class="query-panel-header">
+
+                            <span>
+                                <i class="fa fa-list-alt me-2"></i>
+                                Available Columns
+                            </span>
+
+                        </div>
+
+
+                        <div class="query-panel-body">
+
+                            <div class="query-table-wrapper">
+
+                                <table id="tblSelectColumns"
+                                       class="table table-bordered table-hover query-table">
+
+                                    <thead>
+
+                                        <tr>
+
+                                            <th style="width:55%">
+                                                Column Name
+                                            </th>
+
+                                            <th style="width:45%">
+                                                Table Name
+                                            </th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody></tbody>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="query-panel-footer">
+
+                            <i class="fa fa-info-circle me-1"></i>
+                            Select report columns
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- ================= COLUMN TRANSFER BUTTONS ================= -->
+
+                <div class="col-12 col-md-2 col-xl-1">
+
+                    <div class="transfer-panel h-100">
+
+                        <div class="transfer-title">
+                            COLUMNS
+                        </div>
+
+
+                        <button type="button"
+                                id="btnColumnAdd"
+                                class="transfer-btn transfer-add"
+                                title="Add Selected Column">
+
+                            <i class="fa fa-angle-right"></i>
+
+                        </button>
+
+
+                        <button type="button"
+                                id="btnColumnAddAll"
+                                class="transfer-btn transfer-add"
+                                title="Add All Columns">
+
+                            <i class="fa fa-angle-double-right"></i>
+
+                        </button>
+
+
+                        <div class="transfer-divider"></div>
+
+
+                        <button type="button"
+                                id="btnColumnRemove"
+                                class="transfer-btn transfer-remove"
+                                title="Remove Selected Column">
+
+                            <i class="fa fa-angle-left"></i>
+
+                        </button>
+
+
+                        <button type="button"
+                                id="btnColumnRemoveAll"
+                                class="transfer-btn transfer-remove"
+                                title="Remove All Columns">
+
+                            <i class="fa fa-angle-double-left"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- ================= QUERY TEMPLATE ================= -->
+
+                <div class="col-12 col-md-7 col-xl-4">
+
+                    <div class="query-panel h-100">
+
+                        <div class="query-panel-header">
+
+                            <span>
+                                <i class="fa fa-file-alt me-2"></i>
+                                Query Template
+                            </span>
+
+                        </div>
+
+
+                        <div class="query-panel-body p-3">
+
+
+                            <!-- TEMPLATE NAME -->
+
+                            <label for="txtQueryTemplate"
+                                   class="form-label fw-bold small">
+
+                                <i class="fa fa-tag me-1"></i>
+                                Template Name
+
+                            </label>
+
+
+                            <div class="input-group input-group-sm mb-3">
+
+                                <input type="text"
+                                       id="txtQueryTemplate"
+                                       class="form-control"
+                                       placeholder="Enter Template Name">
+
+
+                                <button type="button"
+                                        id="btnSaveTemplate"
+                                        class="btn btn-success px-3">
+
+                                    <i class="fa fa-save me-1"></i>
+                                    Save
+
+                                </button>
+
+                            </div>
+
+
+
+                            <!-- SELECTED COLUMNS HEADING -->
+
+                            <div class="selected-column-heading">
+
+                                <span>
+
+                                    <i class="fa fa-check-square me-2"></i>
+                                    Selected Columns
+
+                                </span>
+
+
+                                <span class="selected-column-badge">
+                                    Report Fields
+                                </span>
+
+                            </div>
+
+
+
+                            <!-- SELECTED COLUMNS TABLE -->
+
+                            <div class="query-table-wrapper selected-column-wrapper">
+
+                                <table id="tblSelectedColumns"
+                                       class="table table-bordered table-hover query-table">
+
+                                    <thead>
+
+                                        <tr>
+
+                                            <th style="width:55%">
+                                                Column Name
+                                            </th>
+
+                                            <th style="width:45%">
+                                                Table Name
+                                            </th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody></tbody>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+        </fieldset>
+
+    </div>
+
+</div>
+
+
+
+<!-- ================= PAGE DESIGN CSS ================= -->
+
+<style>
+
+    /* ==========================================
+           MAIN QUERY BUILDER HEADER
+        ========================================== */
+
+    .query-main-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 15px;
+        background: #f2f7f3;
+        border: 1px solid #d5e4d8;
+        border-left: 4px solid #1C5E31;
+        border-radius: 6px;
+    }
+
+        .query-main-header h6 {
+            color: #1C5E31;
+            font-size: 15px;
+        }
+
+        .query-main-header small {
+            color: #69776d;
+            font-size: 12px;
+        }
+
+    .query-header-tag {
+        background: #1C5E31;
+        color: #fff;
+        font-size: 11px;
+        padding: 8px 13px;
+        border-radius: 20px;
+        white-space: nowrap;
+    }
+
+
+    /* ==========================================
+           REPORT FILTER
+        ========================================== */
+
+    .report-radio {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        margin: 0;
+    }
+
+        .report-radio input {
+            accent-color: #1C5E31;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+
+        .report-radio span {
+            color: #34443a;
+        }
+
+    .report-status {
+        display: inline-block;
+        background: #1C5E31;
+        color: #fff;
+        font-size: 11px;
+        padding: 8px 13px;
+    }
+
+
+    /* ==========================================
+           QUERY PANEL
+        ========================================== */
+
+    .query-panel {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background: #fff;
+        border: 1px solid #cbd9ce;
+        border-radius: 7px;
+        overflow: hidden;
+        box-shadow: 0 2px 6px rgba(28, 94, 49, 0.07);
+    }
+
+    .query-panel-header {
+        display: flex;
+        align-items: center;
+        min-height: 42px;
+        padding: 9px 10px;
+        background: #1C5E31;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        border-bottom: 2px solid #164a27;
+    }
+
+    .query-panel-body {
+        padding: 9px;
+        flex: 1;
+        min-height: 0;
+    }
+
+    .query-panel-footer {
+        padding: 9px;
+        background: #f5f8f5;
+        border-top: 1px solid #dce6de;
+        color: #66746a;
+        font-size: 11px;
+    }
+
+
+    /* ==========================================
+           QUERY TABLE
+        ========================================== */
+
+    .query-table-wrapper {
+        height: 320px;
+        overflow: auto;
+        border: 1px solid #b9cbbd;
+        border-radius: 4px;
+        background: #fff;
+    }
+
+    .query-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+        border-collapse: collapse !important;
+        margin-bottom: 0 !important;
+        font-size: 11px;
+    }
+
+        .query-table th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #1C5E31 !important;
+            color: #fff !important;
+            border: 1px solid #154725 !important;
+            padding: 10px 6px !important;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: left;
+            vertical-align: middle;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.4;
+        }
+
+        .query-table td {
+            padding: 8px 6px !important;
+            border: 1px solid #d3dfd6 !important;
+            color: #333;
+            font-size: 11px;
+            vertical-align: middle;
+            overflow-wrap: anywhere;
+        }
+
+        .query-table tbody tr:nth-child(even) {
+            background: #f6f9f6;
+        }
+
+        .query-table tbody tr:hover {
+            background: #e8f2eb !important;
+        }
+
+        .query-table tbody tr {
+            cursor: pointer;
+        }
+
+
+    /* ==========================================
+           TRANSFER BUTTONS
+        ========================================== */
+
+    .transfer-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 12px 4px;
+        min-width: 0;
+    }
+
+    .transfer-title {
+        color: #1C5E31;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .5px;
+        margin-bottom: 3px;
+        text-align: center;
+    }
+
+    .transfer-btn {
+        width: 36px;
+        height: 35px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 5px;
+        font-size: 15px;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+    .transfer-add {
+        background: #1C5E31;
+        color: white;
+        border: 1px solid #1C5E31;
+    }
+
+        .transfer-add:hover {
+            background: #144523;
+            color: white;
+            box-shadow: 0 2px 5px rgba(28, 94, 49, .2);
+        }
+
+    .transfer-remove {
+        background: #fff;
+        color: #c0392b;
+        border: 1px solid #d9534f;
+    }
+
+        .transfer-remove:hover {
+            background: #c0392b;
+            color: white;
+        }
+
+    .transfer-divider {
+        width: 75%;
+        height: 1px;
+        background: #d6e1d8;
+        margin: 4px 0;
+    }
+
+
+    /* ==========================================
+           SELECTED COLUMNS
+        ========================================== */
+
+    .selected-column-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 9px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1C5E31;
+    }
+
+    .selected-column-badge {
+        background: #e8f2eb;
+        color: #1C5E31;
+        padding: 5px 9px;
+        border-radius: 20px;
+        font-size: 10px;
+        white-space: nowrap;
+    }
+
+    .selected-column-wrapper {
+        height: 260px;
+    }
+
+
+    /* ==========================================
+           TEMPLATE SAVE BUTTON
+        ========================================== */
+
+    #btnSaveTemplate {
+        background: #1C5E31;
+        border-color: #1C5E31;
+        font-weight: 600;
+    }
+
+        #btnSaveTemplate:hover {
+            background: #144523;
+            border-color: #144523;
+        }
+
+
+    /* ==========================================
+           PANEL GENERAL DESIGN
+        ========================================== */
+
+    .erppage-fieldset .query-panel {
+        border-radius: 7px;
+    }
+
+    .erppage-fieldset .query-panel-header {
+        border-bottom: 0;
+    }
+
+    .erppage-fieldset .query-panel-footer {
+        border-top: 1px solid #dce6de;
+    }
+
+
+    /* ==========================================
+           RESPONSIVE DESIGN
+        ========================================== */
+
+    @@media (max-width: 1199px) {
+
+        .transfer-panel {
+            flex-direction: row;
+            flex-wrap: wrap;
+            min-height: 70px;
+        }
+
+        .transfer-divider {
+            width: 1px;
+            height: 30px;
+        }
+
+        .transfer-title {
+            width: 100%;
+            margin-bottom: 0;
+        }
+    }
+
+
+    @@media (max-width: 767px) {
+
+        .query-main-header {
+            align-items: flex-start;
+        }
+
+        .query-panel {
+            min-height: 350px;
+        }
+
+        .transfer-panel {
+            min-height: 60px;
+        }
+
+        .query-table-wrapper {
+            height: 280px;
+        }
+    }
+
+
+    @@media (max-width: 575px) {
+
+        .query-main-header {
+            padding: 10px;
+        }
+
+            .query-main-header h6 {
+                font-size: 14px;
+            }
+
+        .query-header-tag {
+            font-size: 10px;
+        }
+
+        .query-panel-header {
+            font-size: 12px;
+        }
+
+        .selected-column-heading {
+            flex-wrap: wrap;
+        }
+    }
+
+</style>
+<script src="~/js/erpjs\sales\reports\salescustomreport.js"></script>
