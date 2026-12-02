@@ -1,0 +1,141 @@
+﻿
+
+@using System.Text.Json
+
+@{
+      ViewBag.Title = "Sale Purchase Register Grid";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var globalVariables = ViewBag.GlobalVariables as Models.UserSessionData ?? new Models.UserSessionData();
+    var databaseName = ViewBag.DatabaseName as string ?? "";
+    var CompCode = int.TryParse(globalVariables.PubCompCode, out var parsedCompCode) ? parsedCompCode : 0;
+    var PubUserLevel = int.TryParse(globalVariables.PubUserLevel, out var parsedPubUserLevel) ? parsedPubUserLevel : 0;
+    var logindate = globalVariables.PubLoginDate is DateTime date ? date.ToString("yyyy-MM-dd") : "";
+    var LoadGeneralSetting = ViewBag.LoadGeneralSetting;
+}
+
+ <script>
+    window.globalVariables = @Html.Raw(JsonSerializer.Serialize(new {
+        CompCode = int.TryParse(globalVariables.PubCompCode, out var c) ? c : 0,
+        UserId = globalVariables.PubUserId,
+        UserName = globalVariables.PubUserName,
+        UserLevel = int.TryParse(globalVariables.PubUserLevel, out var ul) ? ul : 0,
+        FYearCode = globalVariables.PubFYearCode,
+        BranchCode = globalVariables.PubBranchCode,
+        LoginDate = globalVariables.PubLoginDate.ToString("yyyy-MM-dd"),
+        CompanyName = globalVariables.CompanyName,
+        Address1 = globalVariables.Address1,
+        Address2 = globalVariables.Address2,
+        GST = globalVariables.gstin,
+        PAN = globalVariables.PAN,
+        Phone = globalVariables.Phone,
+        Email = globalVariables.Email,
+        ICE = globalVariables.IEC,
+        website = globalVariables.Website,
+        RegAdd1 = globalVariables.RegAdd1,
+        RegAdd2 = globalVariables.RegAdd2,
+        CINNO = globalVariables.CINNO
+
+    }));
+
+        var LoadGeneralSetting = @Html.Raw( JsonSerializer.Serialize(ViewBag.LoadGeneralSetting)
+    );
+
+
+    window.database = @Html.Raw(JsonSerializer.Serialize(databaseName));
+</script> 
+
+ <div id="erp-toast-container"></div>
+ <div class="erppage-header">
+
+        <div class="erppage-header-left">
+            <div class="erppage-header-icon">
+                <i class="fa fa-file-invoice-dollar"></i>
+            </div>
+            <div class="erppage-header-title">Sale  Purchase  Register  Grid</div>
+        </div>
+
+    </div>
+ <div class="erppage-container">
+    <div id="SalePurchaseRegisterGridForm">
+
+
+          <fieldset class="fieldset-sub">         
+
+                <div class="erppage-grid3">
+                    <div class="erppage-divfield">           
+                        <label for="DtDocumentDate">From Date</label>
+                        <input type="date" class="form-control" id="DtFromDate">             
+                    </div>
+                    <div class="erppage-divfield">           
+                        <label for="DtDocumentDate">To Date</label>
+                        <input type="date" class="form-control" id="DtToDate">             
+                    </div>       
+
+                    <div class="erppage-divfield">
+                        <label for="ddlDocumentType">Search</label>    
+                        <input type="text" class="form-control" id="TXT_SEARCH">
+                    </div>                   
+                </div>
+
+                <div class="erppage-grid4">
+
+                <div class="erppage-divfield">
+                    <label class="checkbox-input-mt">
+                    <input type="radio" name="EYDate" id="chkFromDate" value="Outgoing">
+                    Outgoing EY Date
+                    </label>
+                </div>
+
+                <div class="erppage-divfield">
+                    <label class="checkbox-input-mt">
+                    <input type="radio" name="EYDate" id="chkToDate" value="Incoming">
+                    Incoming EY Date
+                    </label>
+                </div>
+
+
+                <div class="erppage-divfield">           
+                        <label for="DtDocumentDate">Select DocType</label>
+                        <select class="form-control" id="ddlDocType">
+                            <option value="">Select DocType</option>
+                            <option value="Sale">Sale</option>
+                            <option value="Sales Return">Sales Return</option>
+                            <option value="Purchase">Purchase</option>
+                            <option value="Purchase Register All">Purchase Register All</option>
+                            <option value="Purchase Sauda">Purchase Sauda</option>
+                            <option value="QC">QC</option>
+                            <option value="RCM">RCM</option>
+                            <option value="CDN">CDN</option>
+                            <option value="Freight">Freight</option>
+                        </select>   
+                    </div>    
+
+                <div class="erppage-divfield">
+                
+                  <button type="button" class="erppage-btn erppage-btn-common-pending-disabled" id="btn_Search" ><i class="fa fa-clock"></i>Search</button>
+
+                </div>
+
+
+              
+
+                </div>
+
+          </fieldset>
+          
+
+        <div class="card">
+            <div class="table-responsive">
+                <table id="tblTransportRateQuotation" class="table-width">
+                    <thead class="table-head"></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>       
+       
+
+    </div>
+</div>
+
+<script src="~/js/erpjs/sales/reports/salepurchaseregistergrid.js"></script>
