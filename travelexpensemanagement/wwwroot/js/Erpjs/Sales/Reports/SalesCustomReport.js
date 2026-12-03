@@ -7,9 +7,10 @@ var controllerName = window.location.pathname.split('/')[1];
 let TabcolNameList = [];
 let colNameList = [];
 
+
 // Store checkbox selections between category changes
 let CheckedTableCodes = new Set();
-
+let tablename = [];
 $(document).ready(async function () {
 
     // SET DEFAULT DATES
@@ -18,6 +19,7 @@ $(document).ready(async function () {
 
     // FETCH TABLE DATA
     await FetchTabcolName();
+    await FetchcolName();
 
     $(document).on('change', 'input[name="EYDate"]', function () {
 
@@ -63,15 +65,15 @@ $(document).ready(async function () {
 
     });
 
+
+
     $(document).on('click', '#btnTableAdd', function () {
 
         let selectedTables = $('#tblSelectTable tbody .chkSelectTable:checked');
 
         if (selectedTables.length === 0) {
-
             toastr.warning("Please select at least one table.");
             return;
-
         }
 
         selectedTables.each(function () {
@@ -81,38 +83,45 @@ $(document).ready(async function () {
             let aliasName = $(this).data('alias');
             let type = $(this).data('type');
 
-            // CHECK DUPLICATE TABLE
-            let alreadyExists = $('#tblSelectedTable tbody tr').filter(function ()
-            {
+            let alreadyExists = $('#tblSelectedTable tbody tr').filter(function () {
                 return String($(this).attr('data-code')) === String(code);
-
             }).length > 0;
 
-            if (alreadyExists)
-            {
+            if (alreadyExists) {
                 return;
             }
 
+            tablename.push(tableName);
+
             let html = `
-            <tr data-code="${code}"
-                data-table="${tableName}"
-                data-type="${type}">
+            <tr data-code="${escapeHtml(code)}"
+                data-table="${escapeHtml(tableName)}"
+                data-type="${escapeHtml(type)}">
 
                 <td>
-                    <div class="fw-semibold">${escapeHtml(aliasName)}</div>
-                    <small class="text-muted">${escapeHtml(tableName)}</small>
+                    <span class="fw-semibold"> ${escapeHtml(tableName)}  </span>
+                </td>
+                <td>
+                    <span class="fw-semibold"> ${escapeHtml(aliasName)}  </span>               
                 </td>
 
-            </tr>`;
+
+            </tr>
+        `;
 
             $('#tblSelectedTable tbody').append(html);
 
         });
 
-        // IMPORTANT:
-        // Do not uncheck available table checkboxes.
+        // Load selected table columns
+        LoadSelectedTableColumns();
+
+        console.log("Selected Tables:", tablename);
+        console.log("Selected Columns:", colNameList);
 
     });
+
+
 
     $(document).on('change', 'input[name="EYDate"]', function () {
 
@@ -200,23 +209,15 @@ async function FetchcolName() {
 
         if (Res.success) {
 
-            TabcolNameList = Res.data || [];
+            colNameList = Res.data || [];
 
-            console.log("TabcolNameList:", TabcolNameList);
-
-            let selectedType = $('input[name="EYDate"]:checked').val();
-
-            if (selectedType) {
-                LoadAvailableTables(selectedType);
-            }
-
+            console.log("TabcolNameList:", colNameList);     
         }
-
 
         else {
 
             console.log("Error:", Res.message);
-            TabcolNameList = [];
+            colNameList = [];
 
         }
 
@@ -229,7 +230,64 @@ async function FetchcolName() {
 
 }
 
+function LoadSelectedTableColumns() {
 
+    let tbody = $('#tblSelectColumns tbody');
+
+    tbody.empty();
+
+    if (!tablename || tablename.length === 0) {
+        return;
+    }
+
+    let selectedColumns = colNameList.filter(function (item) {
+        return tablename.includes(item.table_name);
+    });
+
+    if (selectedColumns.length === 0) {
+
+        tbody.append(`
+            <tr>
+                <td colspan="3" class="text-center text-muted">
+                    No columns found.
+                </td>
+            </tr>
+        `);
+
+        return;
+    }
+
+
+
+
+    selectedColumns.forEach(function (item, index) {
+
+        console.log("item", item);
+
+        
+
+
+        let html = `
+            <tr data-table="${escapeHtml(item.table_name)}" data-column="${escapeHtml(item.column_name)}">      
+
+                <td>
+                 <span class="fw-semibold">  ${escapeHtml(item.ALIAScolumnname)} </span>
+                </td>
+
+                <td class="text-center"> <input type="checkbox" class="chkSelectColumn" data-table="${escapeHtml(item.table_name)}" data-column="${escapeHtml(item.column_name)}"> </td>
+
+                <td>  <span class="fw-semibold">  ${escapeHtml(item.table_name)} </span>
+                </td>
+
+            </tr>
+        `;
+
+        tbody.append(html);
+
+    });
+
+    $('#chkSelectAllColumns').prop('checked', false);
+}
 
 function LoadAvailableTables(type) {
 

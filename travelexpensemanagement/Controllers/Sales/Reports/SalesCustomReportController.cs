@@ -103,12 +103,12 @@ namespace travelexpensemanagement.Controllers.Sales.Reports
                 {
                     await connection.OpenAsync();
 
-                    string sql = @$"Select 	Select b.name  as table_name,a.name as  column_name ,d.name,d.value as ALIAScolumnname ,e.value as ALIAStablename
-                                 from sys.columns a  from sys.columns a 
+                    string sql = @$" 	Select top 10  b.name  as table_name,a.name as  column_name ,d.name,d.value as ALIAScolumnname ,e.value as ALIAStablename
+                                  from sys.columns a 
                                  left join sys.tables b on a.object_id=b.object_id  
                                  left join sys.extended_properties d  on  d.major_id=b.object_id  and  d.minor_id=a.column_id 
                                  left join  sys.extended_properties e on  e.MAJOR_ID =d.major_id  and e.minor_id=0  
-                                 where b.name in (" + selectedTable + ") and e.value is not null ";
+                                 where  e.value is not null ";
 
                     using (var cmd = new SqlCommand(sql, connection))
                     {
@@ -123,9 +123,9 @@ namespace travelexpensemanagement.Controllers.Sales.Reports
                                 {
                                     ["table_name"] = reader["table_name"] == DBNull.Value ? null : reader["table_name"].ToString(),
                                     ["column_name"] = reader["column_name"] == DBNull.Value ? null : reader["column_name"].ToString(),
-                                    ["name"] = reader["name"] == DBNull.Value ? null : reader["name"].ToString()
-                                    ["columnname"] = reader["columnname"] == DBNull.Value ? null : reader["columnname"].ToString()
-                                    ["tablename"] = reader["tablename"] == DBNull.Value ? null : reader["tablename"].ToString()
+                                    ["name"] = reader["name"] == DBNull.Value ? null : reader["name"].ToString(),
+                                    ["ALIAScolumnname"] = reader["ALIAScolumnname"] == DBNull.Value ? null : reader["ALIAScolumnname"].ToString(),
+                                    ["ALIAStablename"] = reader["ALIAStablename"] == DBNull.Value ? null : reader["ALIAStablename"].ToString()
                                 };
 
                                 result.Add(row);
