@@ -25,7 +25,7 @@ namespace travelexpensemanagement.Repositories.Interfaces.Sales.Transaction
 
         Task<RepositoryResponseData<object>> GetPurchaseOrderRecordsById(int id, string vType);
 
-        Task<RepositoryResponseData<object>> SaveOrUpdateSalesOrder(PurchaseOrder POmodel, string doctype);
+        Task<RepositoryResponseData<object>> SaveOrUpdateSalesOrder(PurchaseOrder POmodel, string doctype, int? fg);
 
         RepositoryResponseData<object> GetOrderAdjustment(int ordNo);
 
@@ -33,6 +33,8 @@ namespace travelexpensemanagement.Repositories.Interfaces.Sales.Transaction
 
         RepositoryResponseData<List<DispatchDeliveryPlaning>> GetDispatchDeliveryPlan(int vNo, string doctype);
 
-        Task<(bool IsApprovalRequired, string Message)> CheckSaudaApproval(PurchaseOrder model);
+        Task<(int fg, string Message)> CheckSaudaApproval(PurchaseOrder model);
+
+        Task<RepositoryResponseData<bool>> CheckItemSold(int itemCode, int docNo);
     }
 }

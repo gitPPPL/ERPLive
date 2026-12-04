@@ -1,0 +1,527 @@
+﻿@{
+    ViewBag.Title = "Delivery Order";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<div id="erp-toast-container"></div>
+<div class="erppage-header">
+<div class="erppage-header-left">
+<div class="erppage-header-icon">
+<i class="fa fa-file-invoice"></i>
+</div>
+<div class="erppage-header-title">Delivery Order Entry</div>
+</div>
+<div class="erppage-header-right">
+<button class="erppagelist-btn erppagelist-btn-action tooltip-btn" id="button_print" onclick="DOrderReport()" data-tooltip="Print Report">
+<i class="fa fa-print"></i> Print
+</button>
+<button type="button"
+id="btn_Sendapproval"
+style="display:none;" class="erppagebtn_sendapproval">
+<i class="fa fa-share"></i>Send For Approval
+</button>
+<button type="button"
+id="btn_Approved"
+style="display:none;"
+class="erppagebtn_approved">
+Approved
+</button>
+<button type="button" class="erppage-header-back" onclick="handleBack('@Url.Action("Index", "DOrderList")', isReadOnly)">
+<i class="fa-solid fa-arrow-left"></i>Back to list
+</button>
+</div>
+</div>
+<div class="erppage-container">
+<div class="erppage-fieldset">
+<div id="DOrderForm">
+<input type="hidden" class="form-control" id="TxtDocId">
+<!-- Document Details -->
+<fieldset class="erppagefieldset">
+<legend class="erppagefieldset-legend"><i class="fa fa-file-lines"></i> Document Details</legend>
+<div class="erppage-grid6">
+<div class="erppage-divfield">
+<label class="erppage-label" for="NumDocNo">Doc No</label>
+<input type="number" class="erppage-redinput" id="NumDocNo" placeholder="Enter Doc No" disabled />
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label" for="DtDocDate">Doc Date</label>
+<input type="date" class="erppage-input" id="DtDocDate">
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label" for="ddlTaxType">Tax Type</label>
+<select class="erppage-input erppage-select" id="ddlTaxType">
+<option value="">Select Tax Type</option>
+</select>
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label" for="ddlSupplyType">Supply Type</label>
+<select class="erppage-input erppage-select" id="ddlSupplyType">
+<option value="">Select Supply Type</option>
+<option value="B2B">B2B</option>
+<option value="B2C">B2C</option>
+<option value="SEZWP">SEZWP</option>
+<option value="SEZWOP">SEZWOP</option>
+<option value="EXPWP">EXPWP</option>
+<option value="EXPWOP">EXPWOP</option>
+<option value="DEXP">DEXP</option>
+</select>
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label" for="ddlTranType">Tran. Type</label>
+<select class="erppage-input erppage-select" id="ddlTranType">
+<option value="">Select Tran. Type</option>
+<option value="Regular">Regular</option>
+<option value="Bill To - Ship To">Bill To - Ship To</option>
+<option value="Bill From">Bill From</option>
+<option value="Combination of both">Combination of both</option>
+</select>
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">&nbsp;</label>
+<button type="button" class="erppage-btn erppage-btn-common-print-disabled" data-bs-toggle="modal" data-bs-target="#OrderAdjustmentModal" id="btnOrderAdjustmentDetails"
+onclick="GetOrderAdjustment();">
+Order Adjustment Detail
+</button>
+</div>
+</div>
+<div class="erppage-grid6">
+<div class="erppage-divfield">
+<label class="erppage-label" for="ddlProdType">Prod Type</label>
+<select class="erppage-input erppage-select" id="ddlProdType">
+<option value="">Select Prod Type</option>
+</select>
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label" for="ddlFormType">Form Type</label>
+<select class="erppage-input erppage-select" id="ddlFormType">
+<option value="">Select Form Type</option>
+</select>
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label" for="TxtTruckNo">Truck No</label>
+<input type="text" class="erppage-input" id="TxtTruckNo" placeholder="Enter Truck No" maxlength="50">
+</div>
+<div class="erppage-divfield erppage-col-span-3">
+<label class="erppage-label" for="TxtRemarks">Remarks</label>
+<textarea class="erppage-input" id="TxtRemarks" style="height: 28px;" placeholder="Enter Remarks"></textarea>
+</div>
+</div>
+</fieldset>
+<div class="erppagesrow">
+<!-- Billing Details -->
+<div class="erppagescol-6">
+<fieldset class="erppagefieldset">
+<legend class="erppagefieldset-legend"><i class="fa fa-file-contract"></i> Billing Details</legend>
+<div class="erppage-grid4">
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Sauda No</label>
+<div class="erppage-inputgroup">
+<select class="erppage-input erppage-select" id="ddlSaudaNo">
+<option value="">Select Sauda No.</option>
+</select>
+<button type="button" class="erppage-btn erppage-btn-common-print-disabled" onclick="getSaudaRate();" id="btnCalcRate">
+<i class="fa fa-calculator"></i> Calculate Rate
+</button>
+</div>
+</div>
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Bill To</label>
+<select class="erppage-redinput erppage-required" id="ddlBillTo">
+<option value="">Select Bill To</option>
+</select>
+</div>
+</div>
+<div class="erppage-grid4">
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Address L1</label>
+<div class="erppage-inputgroup">
+<input type="text" class="erppage-input erppage-width-93" id="TxtAddressL1" placeholder="Enter Address L1" disabled maxlength="100">
+<select class="erppage-input erppage-select erppage-width-7" id="ddladdressL1">
+<option value="">Select address</option>
+</select>
+</div>
+</div>
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Address L2</label>
+<textarea class="erppage-input" id="TxtAddressL2" placeholder="Enter Address L2" disabled maxlength="100"></textarea>
+</div>
+</div>
+<div class="erppage-grid4">
+<div class="erppage-divfield">
+<label class="erppage-label">Address L3</label>
+<textarea class="erppage-input" id="TxtAddressL3" placeholder="Enter Address L3" disabled maxlength="100"></textarea>
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">City</label>
+<select id="ddlCity" class="erppage-input erppage-select" disabled>
+<option value="">Select City</option>
+</select>
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">Pincode</label>
+<input type="number" class="erppage-input" id="NumPincode" disabled maxlength="10">
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">GST No.</label>
+<input type="text" class="erppage-input" id="TxtGSTNo" disabled maxlength="15">
+</div>
+</div>
+<div class="erppage-grid4">
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Mobile No.</label>
+<input type="text" class="erppage-input" id="NumMobile" disabled maxlength="50">
+</div>
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label" for="TxtDelivery">Delivery To</label>
+<input type="text" class="erppage-input" id="TxtDelivery" maxlength="50">
+</div>
+</div>
+</fieldset>
+</div>
+<!-- Ship Details -->
+<div class="erppagescol-6">
+<fieldset class="erppagefieldset">
+<legend class="erppagefieldset-legend"><i class="fa fa-truck"></i> Ship Details</legend>
+<div class="erppage-grid4">
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Issue No</label>
+<div class="erppage-inputgroup">
+<select class="erppage-input erppage-select" id="ddlIssueNo">
+<option value="">Select Issue No</option>
+</select>
+<button type="button" class="erppage-btn erppage-btn-common-print-disabled" id="btnLoadIssueData">
+<i class="fa fa-refresh"></i> Load Issue Data
+</button>
+</div>
+</div>
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Ship To</label>
+<select class="erppage-input erppage-select" id="ddlShipTo">
+<option value="">Select Ship To</option>
+</select>
+</div>
+</div>
+<div class="erppage-grid4">
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Address L1</label>
+<div class="erppage-inputgroup">
+<input type="text" class="erppage-input erppage-width-93" id="TxtAddressShipL1" placeholder="Enter Address L1" disabled maxlength="100">
+<select class="erppage-input erppage-select erppage-width-7" id="ddlShipaddressL1">
+<option value="">Select address</option>
+</select>
+</div>
+</div>
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Address L2</label>
+<textarea class="erppage-input" id="TxtAddressShipL2" placeholder="Enter Address L2" disabled maxlength="100"></textarea>
+</div>
+</div>
+<div class="erppage-grid4">
+<div class="erppage-divfield">
+<label class="erppage-label">Address L3</label>
+<textarea class="erppage-input" id="TxtAddressShipL3" placeholder="Enter Address L3" disabled maxlength="100"></textarea>
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">City</label>
+<select id="ddlShipCity" class="erppage-input erppage-select" disabled>
+<option value="">Select City</option>
+</select>
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">Pincode</label>
+<input type="number" class="erppage-input" id="NumShipPincode" disabled maxlength="10">
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">GST</label>
+<input type="text" class="erppage-input" id="TxtShipGST" disabled maxlength="15">
+</div>
+</div>
+<div class="erppage-grid4">
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Contact No.</label>
+<div class="erppage-inputgroup">
+<input type="text" class="erppage-input" id="NumContactNo" placeholder="Enter Contact No" disabled maxlength="50">
+<button class="erppage-btn erppage-btn-common-print-disabled" type="button" id="btn_createdelivery" data-bs-toggle="modal"
+data-bs-target="#CreateDeliveryModal">
+<i class="fa fa-plus"></i> Create Delivery Plan
+</button>
+</div>
+</div>
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Packing No.</label>
+<div class="erppage-inputgroup">
+<select id="ddlPackingNo" class="erppage-input erppage-select">
+<option value="">Select Packing No</option>
+</select>
+<button class="erppage-btn erppage-btn-common-print-disabled" type="button" id="btn_loadpacking">
+<i class="fa fa-download"></i> Load Packing Data
+</button>
+</div>
+</div>
+</div>
+</fieldset>
+</div>
+</div>
+<!-- Item Detail -->
+<fieldset class="erppagefieldset">
+<legend class="erppagefieldset-legend">Item Detail</legend>
+<div class="erppagelist-container">
+<div class="excel-wrapper fixed-grid-wrapper">
+<table id="tblDeliveryOrderEntry" class="excel-table fixed-grid-table table-width resizable-table">
+<colgroup>
+<col style="width: 75px;">
+<col style="width: 220px;">
+<col style="width: 80px;">
+<col style="width: 88px;">
+<col style="width: 78px;">
+<col style="width: 106px;">
+<col style="width: 130px;">
+<col style="width: 169px;">
+<col style="width: 80px;">
+</colgroup>
+<thead>
+<tr>
+<th>Code</th>
+<th>Item Name</th>
+<th>Nos</th>
+<th>Weight</th>
+<th>Rate</th>
+<th>Tenacity</th>
+<th>Delivery Date</th>
+<th>Remarks</th>
+<th class="action-col">Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</fieldset>
+<div class="erppagesrow">
+<!-- Other Details -->
+<div class="erppagescol-6">
+<fieldset class="erppagefieldset">
+<legend class="erppagefieldset-legend"><i class="fa fa-list-check"></i> Other Details</legend>
+<div class="erppage-grid4">
+<div class="erppage-divfield">
+<label class="erppage-label">Total Nos</label>
+<input type="number" class="erppage-input" id="NumTotalNos" oninput="SetMaxlength(this, 15, 4);" disabled />
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">Total Qty</label>
+<input type="number" class="erppage-input" id="NumTotalQty" oninput="SetMaxlength(this, 15, 4);" disabled />
+</div>
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Payment Terms</label>
+<select class="erppage-input erppage-select" id="ddlPaymentTerm">
+<option value="">Select Payment Terms</option>
+</select>
+</div>
+</div>
+<div class="erppage-grid4">
+<div class="erppage-divfield">
+<label class="erppage-label">Delivery Period</label>
+<input type="text" class="erppage-input" id="TxtDeliveryPeriod" maxlength="50">
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">Cash Disc.</label>
+<input type="number" class="erppage-input" id="NumCashDiscount" value="0.00" oninput="SetMaxlength(this, 18, 2);" />
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">Other Disc.</label>
+<input type="number" class="erppage-input" id="NumOtherDiscount" value="0.0000" oninput="SetMaxlength(this, 18, 4);" />
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">Status</label>
+<select class="erppage-input erppage-select" id="ddlStatus" disabled>
+<option value="">Select Status</option>
+</select>
+</div>
+</div>
+</fieldset>
+</div>
+<!-- Sauda Details -->
+<div class="erppagescol-6">
+<fieldset class="erppagefieldset">
+<legend class="erppagefieldset-legend"><i class="fa fa-file-contract"></i> Sauda Details</legend>
+<div class="erppage-grid4">
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Party</label>
+<input type="text" class="erppage-input" id="TxtParty" disabled />
+</div>
+<div class="erppage-divfield erppage-col-span-2">
+<label class="erppage-label">Item Name</label>
+<input type="text" class="erppage-input" id="TxtItemName" disabled />
+</div>
+</div>
+<div class="erppage-grid4">
+<div class="erppage-divfield">
+<label class="erppage-label">Quantity</label>
+<input type="number" class="erppage-input" id="NumQuantity" disabled />
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">Rate</label>
+<input type="number" class="erppage-input" id="NumRate" disabled />
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">Tenacity Grp</label>
+<input type="text" class="erppage-input" id="TxtTenaCity" disabled />
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">&nbsp;</label>
+<button type="button" class="erppage-btn erppage-btn-common-print-disabled" id="btn_linkedOrder" data-bs-toggle="modal" data-bs-target="#linkedorderModal"
+onclick="getLinkedOrders();"> Linked Orders</button>
+</div>
+</div>
+</fieldset>
+</div>
+</div>
+<!-- Order Adjustment Modal Popup -->
+<div class="modal fade" id="OrderAdjustmentModal" tabindex="-1" aria-labelledby="OrderAdjustmentLabel" aria-hidden="true">
+<div class="modal-dialog small-modal erppagesmodal">
+<div class="modal-content erppagesmodal-content">
+<div class="erppagesmodal-header">
+<div class="erppagesmodal-header-left">
+<div class="erppagesmodal-header-icon">
+<i class="fa fa-file-invoice"></i>
+</div>
+<h5 class="erppagesmodal-title" id="OrderAdjustmentLabel">
+Order Adjustment
+</h5>
+</div>
+<button type="button" class="erppagesmodal-close" data-bs-dismiss="modal" aria-label="Close">
+<i class="fa fa-times"></i>
+</button>
+</div>
+<div class="erppagesmodal-body">
+<div class="erppagelist-container">
+<div class="excel-wrapper fixed-grid-wrapper">
+<table id="tblOrderAdjustmentModal" class="excel-table fixed-grid-table table-width resizable-table">
+<thead class="table-head">
+<tr>
+<th>Bill No</th>
+<th>Bill Date</th>
+<th>Product Name</th>
+<th>Quantity</th>
+<th class="hidden-col">Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Linked Orders Modal -->
+<div class="modal fade" id="linkedorderModal" tabindex="-1" aria-labelledby="linkedorderLabel" aria-hidden="true">
+<div class="modal-dialog small-modal erppagesmodal">
+<div class="modal-content erppagesmodal-content">
+<div class="erppagesmodal-header">
+<div class="erppagesmodal-header-left">
+<div class="erppagesmodal-header-icon">
+<i class="fa fa-link"></i>
+</div>
+<h5 class="erppagesmodal-title" id="linkedorderLabel">List of Orders</h5>
+</div>
+<button type="button" class="erppagesmodal-close" data-bs-dismiss="modal" aria-label="Close">
+<i class="fa fa-times"></i>
+</button>
+</div>
+<div class="erppagesmodal-body">
+<div class="erppagelist-container">
+<div class="excel-wrapper fixed-grid-wrapper">
+<table id="tblLinkedOrderModal" class="excel-table fixed-grid-table table-width resizable-table">
+<colgroup>
+<col style="width: 118px;">
+<col style="width: 122px;">
+<col style="width: 171px;">
+<col style="width: 79px;">
+<col style="width: 59px;">
+<col style="width: 81px;">
+<col style="width: 128px;">
+</colgroup>
+<thead class="table-head">
+<tr>
+<th>Order No</th>
+<th>Party</th>
+<th>Item Name</th>
+<th>Quantity</th>
+<th>Rate</th>
+<th>Tenacity</th>
+<th>Tenacity Group</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="erppage-actions">
+<button id="btn-save" type="submit" class="erppage-btn erppage-btn-save">
+<i class="fa-solid fa-floppy-disk"></i>
+<span>Save</span>
+</button>
+</div>
+<!-- Create Delivery Plan Modal -->
+<div class="modal fade" id="CreateDeliveryModal" tabindex="-1" aria-labelledby="CreateDeliveryLabel" aria-hidden="true">
+<div class="modal-dialog small-modal erppagesmodal">
+<div class="modal-content erppagesmodal-content">
+<div class="erppagesmodal-header">
+<div class="erppagesmodal-header-left">
+<div class="erppagesmodal-header-icon">
+<i class="fa fa-truck"></i>
+</div>
+<h5 class="erppagesmodal-title" id="CreateDeliveryLabel">Dispatch Delivery Planning</h5>
+</div>
+<button type="button" class="erppagesmodal-close" data-bs-dismiss="modal" aria-label="Close">
+<i class="fa fa-times"></i>
+</button>
+</div>
+<div class="erppagesmodal-body">
+<div class="erppage-grid4">
+<div class="erppage-divfield">
+<label class="erppage-label">Doc No</label>
+<input type="number" class="erppage-input" id="NumModalDocNo" disabled />
+</div>
+<div class="erppage-divfield">
+<label class="erppage-label">Doc Date</label>
+<input type="date" class="erppage-input" id="DtModalDocDate" disabled />
+</div>
+</div>
+<div class="erppagelist-container">
+<div class="excel-wrapper fixed-grid-wrapper">
+<table id="tblCreateDeliveryModal" class="excel-table fixed-grid-table table-width resizable-table">
+<thead class="table-head">
+<tr>
+<th>Item Code</th>
+<th>Item Name</th>
+<th>Del. Date</th>
+<th>Quantity</th>
+<th>Remarks</th>
+<th class="action-col">Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+<div class="erppagesrow">
+<div class="erppagescol-12">
+<div class="erppagesmodal-action">
+<button type="button" class="erppage-btn erppage-btn-common" id="btn_dispatchsave"><i class="fa fa-save"></i> Save</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<script src="~/js/erpjs/sales/otherunused/dorder/dorder.js"></script>

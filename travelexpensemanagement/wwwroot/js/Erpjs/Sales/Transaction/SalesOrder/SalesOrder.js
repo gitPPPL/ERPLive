@@ -63,8 +63,6 @@ $(async function () {
             'cursor': 'not-allowed'
         });
 
-        //await bindHeaderDropdowns();
-        //await loadTaxOptions();
         await Promise.all([
             bindHeaderDropdowns(),
             loadTaxOptions()
@@ -257,9 +255,7 @@ function wireEvents() {
 
         const $row = $(this).closest("tr");
         $row.find(".item-code").val($(this).val() || "");
-        //setTimeout(() => {
-        //    $row.find(".remarks").trigger("focus");
-        //}, 0);
+
         setTimeout(() => {
             const $fields = $row.find("input:not(:disabled), select:not(:disabled), textarea:not(:disabled)")
                 .filter(":visible");
@@ -274,22 +270,80 @@ function wireEvents() {
     });
 
     //---------- Delete Row Button Click -----------
-    $('#tblSalesOrderEntryModal').on('click', '.btn-delete-action', function () {
-        const $tbody = $('#tblSalesOrderEntryModal tbody');
-        if ($tbody.find('tr').length === 1) return;
+    //$('#tblSalesOrderEntryModal').on('click', '.btn-delete-action', function () {
+    //    const $tbody = $('#tblSalesOrderEntryModal tbody');
+    //    if ($tbody.find('tr').length === 1) return;
 
+    //    const $row = $(this).closest('tr');
+    //    $row.remove();
+
+    //    const $lastRow = $tbody.find('tr:last');
+
+    //    if ($lastRow.length) {
+    //        if ($lastRow.find('.btn-add-action').length === 0) {
+    //            $lastRow.find('.action-wrap').append(`
+    //            <button type="button" class="act-btn add btn-add-action" title="Add Row"><i class="fa fa-plus-circle"></i></button>
+    //        `);
+    //        }
+    //    }
+
+    //    totalAmt();
+    //});
+    $('#tblSalesOrderEntryModal').on('click', '.btn-delete-action', async function () {
+        const $tbody = $('#tblSalesOrderEntryModal tbody');
         const $row = $(this).closest('tr');
+
+        const itemCode = parseInt($row.find('.item-code').val()) || 0;
+        const docNo = parseInt($('#NumDocNo').val()) || 0;
+
+        if (itemCode > 0) {
+            try {
+                const response = await $.ajax({
+                    url: '/SalesOrder/CheckItemSold',
+                    type: 'GET',
+                    dataType: 'json',
+                    data: { itemCode, docNo }
+                });
+
+                console.log("Delete response: ", response);
+
+                if (!response.status) {
+                    showToast(response.message || 'Unable to check item status.', { type: 'error' });
+                    return;
+                }
+
+                if (response.data) {
+                    const itemName = $row.find('.item-name option:selected').text() || 'This item';
+
+                    await Swal.fire({
+                        icon: 'warning',
+                        title: 'Cannot Delete',
+                        text: `${itemName} is already Sold, You Cannot delete this Item.`,
+                        confirmButtonText: 'OK'
+                    });
+                    return;
+                }
+            }
+            catch (error) {
+                console.error('Delete Row Error:', error);
+                showToast('Unable to delete item.', { type: 'error' });
+                return;
+            }
+        }
+
         $row.remove();
 
         const $lastRow = $tbody.find('tr:last');
 
-        if ($lastRow.length) {
-            if ($lastRow.find('.btn-add-action').length === 0) {
-                $lastRow.find('.action-wrap').append(`
-                <button type="button" class="act-btn add btn-add-action" title="Add Row"><i class="fa fa-plus-circle"></i></button>
-            `);
-            }
+        if ($lastRow.length && $lastRow.find('.btn-add-action').length === 0) {
+            $lastRow.find('.action-wrap').append(`
+            <button type="button" class="act-btn add btn-add-action" title="Add Row">
+                <i class="fa fa-plus-circle"></i>
+            </button>
+        `);
         }
+
+        totalAmt();
     });
 
     //---------- Add Row Button Click -----------
@@ -1458,6 +1512,8 @@ async function CalculateAmt() {
 
             if (!response.success || !response.data) continue;
 
+            console.log("GetCalculateAmtData data: ", response.data);
+
             const ldata = response.data;
 
             if (ldata.length === 0) continue;
@@ -1657,11 +1713,14 @@ async function SaveData() {
         contentType: 'application/json',
         data: JSON.stringify(tableData),
         success: function (response) {
-
             if (!response.status) {
-                showToast(response.message, {type:"error"});
+                showToast(response.message, { type: "error" });
                 return;
             }
+
+            console.log("Sauda approval resoponse: ", response);
+
+            //tableData.fg = response.fg;
 
             if (response.isApprovalRequired) {
                 Swal.fire({
@@ -1671,45 +1730,57 @@ async function SaveData() {
                     confirmButtonText: 'OK'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        SaveSalesOrder(tableData);
+                        SaveSalesOrder(tableData, response.fg);
                     }
                 });
                 return;
             }
 
-            SaveSalesOrder(tableData);
+
+            SaveSalesOrder(tableData, response.fg);
         },
         error: function () {
             toastr.error("SAUDA validation failed.");
         }
     });
 }
-async function SaveSalesOrder(tableData) {
-    //const tableData = await collectFormData();
-    console.log(tableData);
+async function SaveSalesOrder(tableData, fg) {
+    const payload = {
+        POmodel: tableData,
+        fg: fg
+    };
+
+    console.log("Sending payload:", payload);
 
     $.ajax({
         url: '/SalesOrder/SaveOrUpdateSalesOrder',
         type: 'POST',
         contentType: 'application/json',
-        data: JSON.stringify(tableData),
+        data: JSON.stringify(payload),
         success: function (response) {
             if (!response?.status) {
-                toastr.error(response?.message || "Save failed. Please try again.");
+                showToast(response?.message || "Save failed. Please try again.", { type: "error" });
+                return;
             }
-            else if (response.isWarning) {
-                showToast(response.message, { type: "warning" });
+            const data = response.data || {};
+
+            // Warning message
+            if (data.isWarning) {
+                showToast(data.warningMessage || response.message, { type: "warning" });
             }
-            else {
-                showToast(response.message, { type: "success" });
-                setFormReadOnly();
-                isReadOnly = true;
-                setTimeout(() => window.location.href = '/SalesOrder/Index?id=' + encodeURIComponent($('#NumDocNo').val()) + '&vtype=SORD&readOnly=true', 1000);
-                if (isReadOnly) {
-                    const vNo = $('#NumDocNo').val();
-                    checkApprovalStatus(vType, vNo, DBTableName);
-                }
+
+            // Saving stopped: no success message, no redirect
+            if (!data.isSaved) {
+                return;
             }
+
+            // Show success after warning
+            setTimeout(() => {
+                showToast(response.message || "Data saved successfully.", { type: "success" });
+            }, data.isWarning ? 2000 : 0);
+
+            // Redirect after messages
+            setTimeout(() => window.location.href = '/SalesOrder/Index?id=' + encodeURIComponent($('#NumDocNo').val()) + '&vtype=SORD&readOnly=true', 1000);
         },
         error: function () {
             toastr.error("Error occurred while saving. Please contact admin.");

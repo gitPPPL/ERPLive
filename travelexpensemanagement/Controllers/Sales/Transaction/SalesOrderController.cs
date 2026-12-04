@@ -353,33 +353,66 @@ namespace travelexpensemanagement.Controllers.Sales.Transaction
                 return Json(new { status = false, message = ex.Message });
             }
         }
-
         [HttpPost]
         public async Task<IActionResult> CheckSaudaApproval([FromBody] PurchaseOrder model)
         {
             try
             {
                 var result = await _repo.CheckSaudaApproval(model);
-                return Ok(new { status = true, isApprovalRequired = result.IsApprovalRequired, message = result.Message });
+
+                return Ok(new
+                {
+                    status = true,
+                    fg = result.fg,
+                    isApprovalRequired = result.fg == 1 && !string.IsNullOrEmpty(result.Message),
+                    message = result.Message
+                });
             }
             catch (Exception ex)
             {
-                return Ok(new { status = false, message = ex.Message });
+                return Ok(new
+                {
+                    status = false,
+                    fg = 0,
+                    isApprovalRequired = false,
+                    message = ex.Message
+                });
             }
         }
 
-        [HttpPost]
-        public async Task<IActionResult> SaveOrUpdateSalesOrder([FromBody] PurchaseOrder POmodel)
+        public class SORequest
         {
-            if (POmodel == null)
-                return Json(new { status = false, message = " data save failed." });
+            public PurchaseOrder POmodel { get; set; }
+            public int? fg { get; set; }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> SaveOrUpdateSalesOrder([FromBody] SORequest request)
+        {
+            if (request == null)
+                return Json(new { status = false, message = "Data save failed." });
+
+            PurchaseOrder POmodel = request.POmodel;
+            int? fg = request.fg;
+
             try
             {
-                var result = await _repo.SaveOrUpdateSalesOrder(POmodel, doctype);
+                var result = await _repo.SaveOrUpdateSalesOrder(POmodel, doctype, fg);
                 if (result.data != null)
                 {
                     dynamic data = result.data;
-                    return Json(new { status = result.status, message = result.message, isWarning = data.isWarning });
+
+                    return Json(new
+                    {
+                        status = result.status,
+                        message = result.message,
+                        data = new
+                        {
+                            isWarning = (bool)data.isWarning,
+                            warningMessage = (string)data.warningMessage,
+                            isSaved = (bool)data.isSaved
+                        }
+                    });
                 }
                 return Json(new { status = result.status, message = result.message });
             }
@@ -463,6 +496,13 @@ namespace travelexpensemanagement.Controllers.Sales.Transaction
             {
                 return Json(new { success = false, message = ex.Message });
             }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CheckItemSold(int itemCode, int docNo)
+        {
+            var result = await _repo.CheckItemSold(itemCode, docNo);
+            return Json(result);
         }
     }
 }

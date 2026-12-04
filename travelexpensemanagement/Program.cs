@@ -138,6 +138,9 @@ builder.Services.AddScoped<ISaleSaudaEntryRepository, SaleSaudaEntryRepository>(
 builder.Services.AddScoped<ISaleSaudaEntryListRepository, SaleSaudaEntryListRepository>();
 builder.Services.AddScoped<IExportDetailsRepository, ExportDetailsRepository>();
 
+builder.Services.AddScoped<IDOrderRepository, DOrderRepository>();
+builder.Services.AddScoped<IDOrderListRepository, DOrderListRepository>();
+
 // Gete Entry Transaction repositories
 
 builder.Services.AddScoped<IDatabaseMetadataService, DatabaseMetadataService>();

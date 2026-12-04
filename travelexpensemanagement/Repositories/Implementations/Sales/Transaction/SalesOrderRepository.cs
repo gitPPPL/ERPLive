@@ -15,6 +15,7 @@ namespace travelexpensemanagement.Repositories.Implementations.Sales.Transaction
         private readonly DataBaseConnection _dbcontext;
         private readonly GlobalVariableService _globalVariableService;
         private readonly LogService.LogService _logService;
+
         public SalesOrderRepository(DataBaseConnection dbcontext, DbHelper dbHelper, GlobalVariableService globalValue, LogService.LogService logService)
         {
             _dbHelper = dbHelper;
@@ -599,7 +600,7 @@ namespace travelexpensemanagement.Repositories.Implementations.Sales.Transaction
             }
         }
 
-        public async Task<RepositoryResponseData<object>> SaveOrUpdateSalesOrder(PurchaseOrder POmodel, string doctype)
+        public async Task<RepositoryResponseData<object>> SaveOrUpdateSalesOrder(PurchaseOrder POmodel, string doctype, int? fg)
         {
             if (POmodel == null)
                 return new RepositoryResponseData<object> { status = false, message = " data save failed." };
@@ -638,9 +639,37 @@ namespace travelexpensemanagement.Repositories.Implementations.Sales.Transaction
 
 
                     var validation = await ValidateSalesOrder(con, POmodel, isFinalApprovalBody);
+
+                    bool isWarning = !string.IsNullOrWhiteSpace(validation.Message);
+                    string warningMessage = validation.Message;
+
                     if (!validation.IsValid)
                     {
-                        return new RepositoryResponseData<object> { status = true, message = validation.Message, data = new { isWarning = true } };
+                        return new RepositoryResponseData<object>
+                        {
+                            status = true,
+                            message = validation.Message,
+                            data = new
+                            {
+                                isWarning = true,
+                                warningMessage = validation.Message,
+                                isSaved = false
+                            }
+                        };
+                    }
+
+                    string fappstatus = "";
+                    string fappRemark = "";
+
+                    if (isFinalApprovalBody)
+                    {
+                        fappstatus = "Approved";
+                        fappRemark = "Document Approved.";
+                    }
+                    else if (fg == 0)
+                    {
+                        fappstatus = "Approved";
+                        fappRemark = "Document Approved.";
                     }
 
                     using (var transaction = con.BeginTransaction())
@@ -712,8 +741,8 @@ namespace travelexpensemanagement.Repositories.Implementations.Sales.Transaction
                                 cmd.Parameters.AddWithValue("@REMARKS", POmodel.Remarks ?? (object)DBNull.Value);
                                 cmd.Parameters.AddWithValue("@POTYPE", POmodel.PoType ?? (object)DBNull.Value);
                                 cmd.Parameters.AddWithValue("@DOC_ID", docid ?? (object)DBNull.Value);
-                                cmd.Parameters.AddWithValue("@FAPROV_STATUS", "");
-                                cmd.Parameters.AddWithValue("@FAPROV_REMARKS", "");
+                                cmd.Parameters.AddWithValue("@FAPROV_STATUS", fappstatus);
+                                cmd.Parameters.AddWithValue("@FAPROV_REMARKS", fappRemark);
                                 cmd.Parameters.AddWithValue("@MAILSEND", POmodel.MailSend ?? (object)DBNull.Value);
                                 cmd.Parameters.AddWithValue("@STATUS", POmodel.Status ?? (object)DBNull.Value);
                                 cmd.Parameters.AddWithValue("@WSID", gv.PubWorkStationID ?? (object)DBNull.Value);
@@ -857,7 +886,17 @@ namespace travelexpensemanagement.Repositories.Implementations.Sales.Transaction
                             //_logService.InsertLog("ORDER1", "SALES ORDER", "Transaction", logAction, POmodel.VType, POmodel.VNo.ToString(), POmodel.VDate);
                             //_logService.InsertLog("ORDER2", "SALES ORDER", "Transaction", logAction, POmodel.VType, POmodel.VNo.ToString(), POmodel.VDate);
 
-                            return new RepositoryResponseData<object> { status = true, message = "Data saved/updated successfully.", data = new { isWarning = false } };
+                            return new RepositoryResponseData<object>
+                            {
+                                status = true,
+                                message = "Data saved/updated successfully.",
+                                data = new
+                                {
+                                    isWarning = isWarning,
+                                    warningMessage = warningMessage,
+                                    isSaved = true
+                                }
+                            };
                         }
                         catch (Exception ex)
                         {
@@ -903,14 +942,16 @@ namespace travelexpensemanagement.Repositories.Implementations.Sales.Transaction
 
                 decimal oldOrderQty = Convert.ToDecimal(await cmd2.ExecuteScalarAsync());
 
-                if (Math.Round(currentOrderQty + oldOrderQty, 2) > saudaQty)
+                if (gs.pubDefSSINSO == "Yes" && Math.Round(currentOrderQty + oldOrderQty, 2) > saudaQty)
                 {
-                    if (gs.pubDefSSINSO == "Yes" &&
-                        gv.PubCompCode != "2" &&
-                        gv.PubCompCode != "5")
+                    string msg = $"Total Order Quantity ({currentOrderQty + oldOrderQty}) is greater than Sauda Quantity ({saudaQty}).";
+
+                    if (gv.PubCompCode == "2" || gv.PubCompCode == "5")
                     {
-                        return (false, $"total Order Quantity({currentOrderQty + oldOrderQty}) is greater than Sauda Quantity ({saudaQty}).");
+                        return (true, msg); // Warning, saving allowed
                     }
+
+                    return (false, msg); // Warning, saving stopped
                 }
             }
 
@@ -954,7 +995,7 @@ namespace travelexpensemanagement.Repositories.Implementations.Sales.Transaction
             return (true, "");
         }
 
-        public async Task<(bool IsApprovalRequired, string Message)> CheckSaudaApproval(PurchaseOrder model)
+        public async Task<(int fg, string Message)> CheckSaudaApproval(PurchaseOrder model)
         {
             using var con = _dbcontext.GetErpConnection();
             await con.OpenAsync();
@@ -1009,7 +1050,7 @@ namespace travelexpensemanagement.Repositories.Implementations.Sales.Transaction
                 foreach (var item in model.ItemRecords)
                 {
                     string existSql = @"SELECT TOP 1 1 FROM RMDISC_MAST WHERE DTYPE='Sales' AND SAUDA_ITEM=@SAUDA_ITEM AND COMP_CODE=@COMP_CODE";
-                    
+
                     using var existCmd = new SqlCommand(existSql, con);
                     existCmd.Parameters.AddWithValue("@SAUDA_ITEM", saudaICode);
                     existCmd.Parameters.AddWithValue("@COMP_CODE", gv.PubCompCode);
@@ -1053,12 +1094,11 @@ namespace travelexpensemanagement.Repositories.Implementations.Sales.Transaction
                 }
             }
 
-            if (!isFinalApprovalBody && fg == 1)
-            {
-                return (true, $"Item Name/Party Name/Rate not matched with data in SAUDA of Sauda No:{model.SaudaNo}, Approval Required.");
-            }
+            string message = (!isFinalApprovalBody && fg == 1)
+               ? $"Item Name/Party Name/Rate not matched with data in SAUDA of Sauda No:{model.SaudaNo}, Approval Required."
+               : "";
 
-            return (false, "");
+            return (fg, message);
         }
 
         public RepositoryResponseData<object> GetOrderAdjustment(int ordNo)
@@ -1304,6 +1344,38 @@ namespace travelexpensemanagement.Repositories.Implementations.Sales.Transaction
             catch (Exception ex)
             {
                 return new RepositoryResponseData<List<DispatchDeliveryPlaning>> { status = false, message = ex.Message };
+            }
+        }
+
+        public async Task<RepositoryResponseData<bool>> CheckItemSold(int itemCode, int docNo)
+        {
+            try
+            {
+                var gv = _globalVariableService.GetGlobalVariables();
+
+                string query = @"SELECT CASE WHEN EXISTS (SELECT 1 FROM SALE2 WHERE 
+                                    STATUS <> 2 AND ORD_TYPE = 'SORD' AND ORD_NO = @ORD_NO
+                                    AND COMP_CODE = @COMP_CODE AND BRANCH_CODE = @BRANCH_CODE AND 
+                                    ITEM_CODE = @ITEM_CODE) 
+                                THEN 1 ELSE 0 END";
+
+                using var con = _dbcontext.GetErpConnection();
+                using var cmd = new SqlCommand(query, con);
+
+                cmd.Parameters.AddWithValue("@ORD_NO", docNo);
+                cmd.Parameters.AddWithValue("@COMP_CODE", gv.PubCompCode);
+                cmd.Parameters.AddWithValue("@BRANCH_CODE", gv.PubBranchCode);
+                cmd.Parameters.AddWithValue("@ITEM_CODE", itemCode);
+
+                await con.OpenAsync();
+
+                bool isSold = Convert.ToInt32(await cmd.ExecuteScalarAsync()) == 1;
+
+                return new RepositoryResponseData<bool> { status = true, data = isSold };
+            }
+            catch (Exception ex)
+            {
+                return new RepositoryResponseData<bool> { status = false, message = ex.Message };
             }
         }
     }

@@ -18,7 +18,11 @@ const rowId = parseInt(urlParams.get('id'));
 const rowIdVType = urlParams.get('vtype');
 let isReadOnly = urlParams.get('readOnly') === 'true';
 
+var controllerName = window.location.pathname.split('/')[1];
+
 $(document).ready(async function () {
+    checkPermissionForEntryPage(controllerName);
+
     await getGlobalValues();
     setTableHeaders();
 
@@ -763,6 +767,13 @@ function savePackingSlip() {
         success: function (result) {
             if (result.status) {
                 showToast(result.message || 'Packing Slip saved successfully.', { type: 'success' });
+
+                const docType = ($('#ddlDocType').val() || '').trim();
+                const docCode = parseInt($('#NumDocNo').val() || 0);
+
+                setTimeout(() => window.location.href = `/PackingSlipEntry/Index?id=${encodeURIComponent(docCode)}&vtype=${encodeURIComponent(docType)}&readOnly=true`, 1000);
+                setFormReadOnly();
+
             } else {
                 showToast(result.message || 'Unable to save Packing Slip.', { type: 'warning' });
             }
